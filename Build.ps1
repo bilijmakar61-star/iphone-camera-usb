@@ -1,4 +1,4 @@
-﻿param([string]$ToolchainPath = '', [switch]$SkipTests)
+param([string]$ToolchainPath = '', [switch]$SkipTests)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 if (-not $ToolchainPath) {
@@ -26,5 +26,9 @@ if ($LASTEXITCODE) { throw 'Virtual camera build failed' }
 if ($LASTEXITCODE) { throw 'Windows application build failed' }
 & $compiler @flags '-municode' (Join-Path $root 'tests\windows-tests.cpp') '-o' (Join-Path $bin 'CameraTests.exe') @media '-lws2_32' '-lwmcodecdspuuid'
 if ($LASTEXITCODE) { throw 'Test runner build failed' }
+& $compiler @flags '-municode' (Join-Path $root 'tests\system-probe.cpp') '-o' (Join-Path $bin 'CameraSystemProbe.exe') @media '-lmfreadwrite' '-lws2_32'
+if ($LASTEXITCODE) { throw 'Installed camera probe build failed' }
+# Run CameraSystemProbe.exe separately after Install.cmd, with the receiver closed.
+# It starts a temporary session camera and sends synthetic frames through Frame Server.
 if (-not $SkipTests) { & (Join-Path $bin 'CameraTests.exe'); if ($LASTEXITCODE) { throw 'Windows tests failed' } }
 Write-Host "Built: $bin"

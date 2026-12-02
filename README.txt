@@ -16,6 +16,12 @@ tests passed locally. Live iPhone capture, end-to-end USB and OBS/Discord
 compatibility have NOT been verified. An unsigned IPA is NOT installed
 or signed merely because the build succeeds.
 
+An installed-camera integration test also passed for all three modes:
+Windows Frame Server -> enumerated camera -> asynchronous Source Reader,
+with synthetic NV12 frames supplied over the local pipe. After installation,
+close the receiver and run bin\CameraSystemProbe.exe to repeat this check.
+This does not validate the iPhone, USB video, or sustained frame rates.
+
 Build iOS: Actions -> Build iPhone Camera IPA -> Run workflow, then download
 the unsigned IPA artifact. Only public repositories are allowed by this
 workflow. No Apple credentials are used by GitHub. Sign and install on
