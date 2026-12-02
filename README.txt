@@ -6,6 +6,8 @@ Media Foundation H.264 decoder -> NV12 -> MF Virtual Camera COM source.
 Default target 3840x2160/30; also 1920x1080/30 and /60. No screen capture,
 audio, recording, video servers, filters, or accounts in the camera app.
 
+Requires iOS 17.4 or newer for explicit hardware encoder validation.
+
 This is an unverified hardware prototype. Windows source/IPC/codec unit
 tests passed locally. Live iPhone capture, end-to-end USB and OBS/Discord
 compatibility have NOT been verified. An unsigned IPA is NOT installed
