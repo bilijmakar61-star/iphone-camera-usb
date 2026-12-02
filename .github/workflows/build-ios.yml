@@ -1,0 +1,56 @@
+name: Build iPhone Camera IPA
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ios.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Standard hosted macOS is free for public repositories. Never run on a
+    # private repository and consume its paid/included compute allowance.
+    if: github.event.repository.visibility == 'public'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Report Apple toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Compile for a real iPhone without signing credentials
+        run: bash ios/build-ios.sh
+      - name: Package unsigned IPA for signing on Windows
+        run: >-
+          python3 ios/package-ipa.py
+          ios/build/Build/Products/Release-iphoneos/iPhoneCamera.app
+          dist/iPhoneCamera-unsigned.ipa
+      - name: Upload IPA
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iPhoneCamera-unsigned
+          path: dist/iPhoneCamera-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+      - name: Explain installation requirements
+        run: |
+          printf '%s\n' \
+            '## iPhone build' \
+            'Download iPhoneCamera-unsigned from Artifacts and extract the IPA.' \
+            'It is not signed and cannot be installed by opening the file.' \
+            'Sign and install locally on Windows with AltServer; see NO_MAC.txt.' \
+            'Apple Account credentials are not used by this workflow.' \
+            'A successful build does not verify the camera or USB transport.' >> "$GITHUB_STEP_SUMMARY"

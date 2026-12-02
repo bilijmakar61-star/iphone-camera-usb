@@ -1,0 +1,100 @@
+Архитектура и протокол версии 1
+===============================
+
+iOS AVCaptureDevice.builtInWideAngleCamera (.back), точный activeFormat
+→ AVCaptureVideoDataOutput, NV12 video range, SDR, фиксированная ориентация
+→ VideoToolbox, аппаратный H.264 High, RealTime, без B-frame reorder,
+  ключевой кадр каждую секунду, SPS/PPS перед каждым IDR
+→ TCP-сервер приложения, только 127.0.0.1:49152 на iPhone
+→ Apple usbmux, соединение с выбранным ConnectionType=USB
+→ TCP 127.0.0.1:27015 на Windows, служба Apple
+→ системный Media Foundation H.264 decoder, CPU, NV12
+→ локальный named pipe → COM DLL → IMFMediaSourceEx/IMFMediaStream2
+→ Windows 11 MFCreateVirtualCamera → приложения-потребители.
+
+Проводной транспорт реализован напрямую на Winsock, без зависимости
+от libusbmuxd DLL. Используется изученный plist-протокол usbmuxd.
+Не используются personal hotspot, сетевое обнаружение, зеркалирование
+экрана, внешние адреса или серверы. Список устройств фильтруется по USB.
+Физическая работоспособность с данным телефоном пока не подтверждена.
+
+usbmux: заголовок четыре little-endian uint32: total length, version=1,
+message=8 (plist), tag=1. XML MessageType=ListDevices; затем новый сокет,
+MessageType=Connect, DeviceID, PortNumber=htons(49152). После Number=0
+тот же сокет становится потоком приложения iPhone.
+
+Заголовок приложения, 32 байта, little-endian:
+  offset 0:  uint32 magic 0x4D414349 (ASCII ICAM)
+  offset 4:  uint16 version=1
+  offset 6:  uint16 type
+  offset 8:  uint32 payload length (не более 16 MiB)
+  offset 12: uint32 flags (bit 0 = keyframe)
+  offset 16: uint64 PTS в микросекундах относительно начала сессии
+  offset 24: uint64 sequence начиная с 0 для видеокадров
+Типы: 1 — запрос запуска, 2 — подтверждённый формат,
+      3 — один H.264 access unit (Annex B), 4 — текст ошибки UTF-8,
+      5 — остановка (Windows также принимает закрытие сокета).
+Payload типов 1 и 2: шесть uint32, 24 байта:
+  width, height, fps, average bitrate bps, codec=0x34363248 (H264), range=0.
+range=0 означает SDR Rec.709, ограниченный диапазон YUV.
+Начальные и межкадровые размеры/кодек проверяются, переключения на
+меньший размер с последующим увеличением нет. Параметры конфигурации
+нужно расширять только с увеличением версии протокола.
+
+Стабильность: в iOS не более трёх кадров в кодировании/отправке;
+при перегрузке пропускаются только сырые кадры до кодирования.
+Готовые P-кадры не выбрасываются из H.264 цепочки. Windows проверяет
+последовательность, границы пакетов, первый ключевой кадр и формат.
+Таймаут настройки камеры 10 с; чтения видеопотока 2 с, переподключение
+примерно через 1 с. Идентификаторы USB при каждом подключении ищутся
+заново. Это не требует постоянного UDID в настройках пользователя.
+
+IPC: \\.\pipe\iPhoneCamera.194A4301.v1, только локальные клиенты;
+DACL разрешает создателя, Local Service и SYSTEM. Другим сетевым
+компьютерам доступ запрещён. Команда uint32=1 возвращает формат,
+uint32=2 — текущий кадр. Reply, 40 байт:
+  magic, width, height, fps, bytes, connected (по uint32),
+  sequence, GetTickCount64 последнего кадра (по uint64), затем bytes NV12.
+Размер не превышает 3840×2160×1.5. Чтение/запись перекрывающиеся,
+ограничены по времени; активация источника запрашивает формат с 150 мс
+таймаутом. Если приёмник недоступен, активация возвращает Not Ready.
+Файлы с кадрами на диск не записываются.
+
+DLL: CLSID {194A4301-880B-49D1-A945-28F304F26901}, HKLM InprocServer32,
+ThreadingModel=Both. IMFActivate передаёт атрибуты в источник.
+Один поток, единственный точный выбранный формат NV12; Legacy и
+HighFrameRate profiles; IMFGetService, IKsControl, allocator usage
+UsesCustomAllocator. Буферы выделяются стандартным MFCreate2DMediaBuffer,
+сэмплы — MFCreateSample. Токены запросов сохраняются, timestamps — QPC
+через MFGetSystemTime; выдача событий происходит асинхронно.
+Блокирующий GetEvent не удерживает mutex; Shutdown освобождает циклические
+ссылки и завершает рабочий поток. При потере телефона выдаётся чёрный
+NV12, без текста/водяных знаков. Повтор последнего кадра до таймаута
+не включается в счётчик уникальных входных кадров.
+
+MFCreateVirtualCamera вызывается с Session/CurrentUser. Поэтому для
+обычного запуска администратор не нужен, а закрытие приёмника убирает
+камеру. Установка DLL в HKLM один раз всё же требует администратора.
+Friendly name задаётся iPhone Camera; суффикс добавляет сама Windows.
+Методы Virtual Camera загружаются динамически; ABI отсутствующих в
+MinGW Windows 11 интерфейсов сверены с win32metadata SDK headers.
+
+Изученные первичные источники
+-----------------------------
+Microsoft API и официальный образец:
+https://learn.microsoft.com/en-us/windows/win32/api/mfvirtualcamera/nf-mfvirtualcamera-mfcreatevirtualcamera
+https://learn.microsoft.com/en-us/windows-hardware/drivers/stream/frame-server-custom-media-source
+https://github.com/microsoft/Windows-Camera/tree/master/Samples/VirtualCamera
+https://learn.microsoft.com/en-us/windows/win32/medfound/h-264-video-decoder
+https://github.com/microsoft/win32metadata
+Apple API:
+https://developer.apple.com/documentation/avfoundation/avcapturedevice/activecolorspace
+https://developer.apple.com/documentation/videotoolbox/vtcompressionsession-api-collection
+https://developer.apple.com/documentation/videotoolbox/kvtvideoencoderspecification_requirehardwareacceleratedvideoencoder
+https://developer.apple.com/documentation/avfoundation/avcapturesession/wasinterruptednotification
+USB protocol reference:
+https://github.com/libimobiledevice/libusbmuxd/blob/master/src/libusbmuxd.c
+
+Подтверждённые программные проверки и оставшиеся аппаратные проверки
+разделены в reports/VALIDATION.txt. Поддержка API не доказывает готовность
+всего тракта или совместимость с конкретной версией Discord/OBS.

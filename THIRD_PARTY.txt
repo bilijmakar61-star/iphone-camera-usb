@@ -1,0 +1,35 @@
+Сторонние компоненты и лицензии
+===============================
+
+Исходники этого приложения и его DLL написаны для данного проекта.
+FFmpeg, OBS Virtual Camera, DirectN, VCamSample и libusbmuxd не включены
+в бинарники и не требуются для запуска. Системы Microsoft Media Foundation
+и Apple AVFoundation/VideoToolbox предоставляются самими ОС.
+
+Windows-бинарники собраны LLVM-MinGW 20261117 UCRT x86_64.
+В них статически связаны необходимые runtime-части toolchain.
+LLVM/libc++/compiler-rt: Apache License 2.0 with LLVM Exceptions,
+текст включён в licenses/LLVM.txt. MinGW-w64 содержит ZPL 2.1,
+Public Domain и другие помеченные upstream-части; основной текст —
+licenses/MinGW-w64.txt. Дополнительные уведомления runtime находятся
+в licenses/MinGW-runtime.txt. Компилятор в этот архив не включён.
+Скрипт сборки скачивает его из официального репозитория с проверкой SHA-256.
+https://github.com/mstorsjo/llvm-mingw
+https://github.com/mingw-w64/mingw-w64
+
+Изучены официальные Windows-Camera examples (MIT) и VCamSample (MIT)
+как справочные реализации COM/MF. Их исходники и бинарники не поставляются.
+Из libusbmuxd изучен протокол Apple USB: библиотека лицензируется
+LGPL 2.1 или более поздней версией; её код не копировался и она не линкуется.
+Клиент plist-протокола реализован отдельно в windows/transport.hpp.
+
+Apple Devices следует получать у Apple/Microsoft Store; установщик
+проекта его не распространяет. iOS SDK и Xcode в архив не включены.
+
+В варианте без своего Mac стандартный runner GitHub запускает Xcode;
+официальные actions/checkout и actions/upload-artifact закреплены
+по commit SHA. AltServer нужен отдельно для подписи/установки IPA
+на Windows и не включён в этот пакет. Его следует получать по
+официальной инструкции AltStore, см. NO_MAC.txt.
+
+Новые исходники проекта: MIT, см. LICENSE.txt.

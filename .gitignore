@@ -1,0 +1,7 @@
+work/
+bin/
+dist/
+ios/build/
+**/xcuserdata/
+*.xcuserstate
+.DS_Store
