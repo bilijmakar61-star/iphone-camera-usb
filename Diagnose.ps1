@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Continue'
+﻿$ErrorActionPreference = 'Continue'
 $OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new()
 $os = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
 Write-Host ('Windows build: ' + $os.CurrentBuild + '.' + $os.UBR + ' / ' + $os.DisplayVersion)

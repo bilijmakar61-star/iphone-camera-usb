@@ -19,7 +19,7 @@ jobs:
     # Standard hosted macOS is free for public repositories. Never run on a
     # private repository and consume its paid/included compute allowance.
     if: github.event.repository.visibility == 'public'
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - name: Check out source

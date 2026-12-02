@@ -1,4 +1,4 @@
-param([string]$ToolchainPath = '', [switch]$SkipTests)
+﻿param([string]$ToolchainPath = '', [switch]$SkipTests)
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 if (-not $ToolchainPath) {
