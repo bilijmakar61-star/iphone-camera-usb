@@ -153,8 +153,9 @@ final class CameraController: NSObject, ObservableObject, AVCaptureVideoDataOutp
             ]
             try os(VTSessionSetProperties(compression, propertyDictionary: properties as CFDictionary), "Параметры H.264 SDR")
             try os(VTCompressionSessionPrepareToEncodeFrames(compression), "Подготовка H.264")
-            var hardware: CFTypeRef?
-            try os(VTSessionCopyProperty(compression, key: kVTCompressionPropertyKey_UsingHardwareAcceleratedVideoEncoder, allocator: nil, valueOut: &hardware), "Проверка аппаратного кодировщика")
+            var hardwareRef: Unmanaged<CFTypeRef>?
+            try os(VTSessionCopyProperty(compression, key: kVTCompressionPropertyKey_UsingHardwareAcceleratedVideoEncoder, allocator: nil, valueOut: &hardwareRef), "Проверка аппаратного кодировщика")
+            let hardware = hardwareRef?.takeRetainedValue()
             guard (hardware as? NSNumber)?.boolValue == true else { throw CameraFailure("Аппаратное кодирование не подтверждено") }
             let video = VideoStream(client: client, mode: m)
             try client.packet(type: 2, payload: m.payload)
