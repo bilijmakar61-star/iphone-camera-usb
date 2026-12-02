@@ -8,6 +8,9 @@ audio, recording, video servers, filters, or accounts in the camera app.
 
 Requires iOS 17.4 or newer for explicit hardware encoder validation.
 
+iOS compilation passed with Xcode 16.4 / iPhoneOS 18.5.
+Verified build: https://github.com/bilijmakar61-star/iphone-camera-usb/actions/runs/46859583683
+
 This is an unverified hardware prototype. Windows source/IPC/codec unit
 tests passed locally. Live iPhone capture, end-to-end USB and OBS/Discord
 compatibility have NOT been verified. An unsigned IPA is NOT installed
